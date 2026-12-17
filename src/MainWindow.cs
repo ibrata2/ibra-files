@@ -71,7 +71,7 @@ namespace IbraFiles
         async void Check(Border host)
         {
             host.Child = U.Tx(T.S("updWait"), 14, U.Mut); Online.Upd u; try { u = await Online.Check(); } catch { host.Child = U.Tx(T.S("updErr"), 14, U.Bad); return; } if (u == null) { host.Child = U.Cols(12, U.Ic(U.I_OK, 22, U.Good), null, U.Tx(T.S("updNone"), 14, null, true), 1); return; }
-            Button b = null; b = U.Btn(T.S("updGet"), async () => { if (u.Url == null) { U.Url(Online.SITE + "/app/ibra-files"); return; } var bar = new ProgressBar { Style = (Style)U.Res["Bar"] }; host.Child = bar; try { if (await Online.Install(u, p => bar.Value = p)) Application.Current.Shutdown(); else host.Child = U.Tx(T.S("updBad"), 14, U.Bad); } catch { host.Child = U.Tx(T.S("updErr"), 14, U.Bad); } }, true); host.Child = U.Cols(12, U.Tx(T.F("updHas", T.Ltr(u.Version)), 14.5, null, true), 1, b, null);
+            Button b = null; b = U.Btn(T.S(u.Url == null ? "updPage" : "updGet"), async () => { if (u.Url == null) { U.Url(Online.SITE + "/app/ibra-files"); return; } var bar = new ProgressBar { Style = (Style)U.Res["Bar"] }; host.Child = bar; try { if (await Online.Install(u, p => bar.Value = p)) Application.Current.Shutdown(); else host.Child = U.Tx(T.S("updBad"), 14, U.Bad); } catch { host.Child = U.Tx(T.S("updErr"), 14, U.Bad); } }, true); host.Child = U.Cols(12, U.Tx(T.F("updHas", T.Ltr(u.Version)), 14.5, null, true), 1, b, null);
         }
 
         UIElement About()

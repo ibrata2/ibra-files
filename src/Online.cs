@@ -39,8 +39,15 @@ namespace IbraFiles
             var d = o as Dict; if (d != null) { foreach (var k in d) if (!new[] { "icon", "screenshot", "image", "video", "thumb" }.Any(x => k.Key.ToLowerInvariant().Contains(x))) Walk(k.Value, key + "." + k.Key.ToLowerInvariant() + (d.ContainsKey("platform") ? "." + d["platform"] : ""), r); return; }
             var s = o as string; if (s != null) { if (s.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) r.Add(new[] { s, key.ToLowerInvariant() }); return; } var l = o as IEnumerable; if (l != null) foreach (var x in l) Walk(x, key, r);
         }
+        // ملف الإصدار المباشر ويا بصمته. روابط الموقع صفحات تحميل وما تنفع للتنصيب من داخل البرنامج
+        static async Task<Upd> Direct()
+        {
+            var d = new JavaScriptSerializer { MaxJsonLength = 1 << 26 }.DeserializeObject(await H.GetStringAsync("https://api.github.com/repos/ibrata2/ibra-files/releases/latest")) as Dict; if (d == null) return null; string v = Str(d, "tag_name").TrimStart('v'); if (V(v) <= V(Shell.Version)) return null; object l; if (!d.TryGetValue("assets", out l)) return null;
+            foreach (var a in ((IEnumerable)l).OfType<Dict>()) if (Str(a, "name").EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && Str(a, "browser_download_url").StartsWith("https://github.com/ibrata2/ibra-files/")) return new Upd { Version = v, Url = Str(a, "browser_download_url"), Sha = Str(a, "digest").Replace("sha256:", "") }; return null;
+        }
         public static async Task<Upd> Check() // null = ماكو جديد
         {
+            try { return await Direct(); } catch { } // إذا ما وصلنا، نسأل الموقع
             var a = (await Apps()).FirstOrDefault(x => Str(x, "slug").ToLowerInvariant() == "ibra-files" || Str(x, "name").Trim().ToUpperInvariant() == "IBRA FILES"); if (a == null) return null;
             string ver = new[] { "version", "latestVersion", "currentVersion" }.Select(k => Str(a, k)).FirstOrDefault(x => x != ""); if (ver == null || V(ver) <= V(Shell.Version)) return null; var r = new List<string[]>(); Walk(a, "", r);
             var u = r.Where(x => x[0].Split('?')[0].EndsWith(".exe", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x[1].Contains("win")).FirstOrDefault(); return new Upd { Version = ver.TrimStart('v'), Url = u == null ? null : u[0], Sha = Str(a, "sha256") };
