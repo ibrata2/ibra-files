@@ -169,8 +169,11 @@ namespace IbraFiles
                     Entry o; if (there != null && there.TryGetValue(x.Name, out o))
                     {
                         if (Native.SameFile(s, t)) { _skipped++; continue; }
+                        if (dir && (o.Attr & Native.A_DIR) != 0) sub = true; // وافق على الدمج مرة، فالفولدرات الفرعية تندمج بدون سؤال
+                        else {
                         var r = Resolve(s, ToAttr(x), t, ToAttr(o)); if (r == null) return; if (r.Act == Act.Skip) { _skipped++; continue; }
                         if (r.Act == Act.Replace) { sub = dir; rep = !dir; old = o.Size; } else t = r.Name;
+                        }
                     }
                     if (there != null) _planned.Add(t);
                     if (dir) q.Push(new KeyValuePair<Dir, bool>(new Dir { Src = s, Dst = t, Attr = x.Attr, C = x.C, A = x.A, W = x.W }, sub));
