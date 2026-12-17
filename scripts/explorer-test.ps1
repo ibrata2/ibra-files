@@ -1,0 +1,42 @@
+﻿# يجرب الزر والاختصار بمستكشف ويندوز الحقيقي
+$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+$app = "$env:LOCALAPPDATA\Programs\IBRA FILES"; $exe = "$app\IBRA FILES.exe"; New-Item -ItemType Directory -Force smoke | Out-Null; $A = [Windows.Automation.AutomationElement]; $all = [Windows.Automation.Condition]::TrueCondition
+function Ok($m) { Write-Host "PASS $m" }
+function Need($c, $m) { if (-not $c) { Shot 'fail'; throw "FAIL $m" } else { Ok $m } }
+function Shot($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $g = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($g).CopyFromScreen(0, 0, 0, 0, $g.Size); $g.Save("$PWD\smoke\$n.png") }
+function Wait-For([scriptblock]$f, $s = 25) { $t = Get-Date; while (((Get-Date) - $t).TotalSeconds -lt $s) { if (& $f) { return $true }; Start-Sleep -Milliseconds 300 }; return $false }
+function Clip([string[]]$p, [bool]$cut) { $c = New-Object Collections.Specialized.StringCollection; $c.AddRange($p); $d = New-Object Windows.Forms.DataObject; $d.SetFileDropList($c); $d.SetData('Preferred DropEffect', (New-Object IO.MemoryStream (, [byte[]]($(if ($cut) { 2 } else { 5 }), 0, 0, 0)))); [Windows.Forms.Clipboard]::SetDataObject($d, $true) }
+function Open-Dir($d) { Get-Process explorer -EA 0 | Out-Null; $sh = New-Object -ComObject Shell.Application; foreach ($w in @($sh.Windows())) { try { $w.Quit() } catch {} }; Start-Sleep 1; Start-Process explorer.exe "`"$d`""; Start-Sleep 6; foreach ($w in $A::RootElement.FindAll('Children', $all)) { if ($w.Current.ClassName -eq 'CabinetWClass') { try { $w.SetFocus() } catch {} ; $script:win = $w } }; Start-Sleep 1 }
+function Menu { $i = New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::MenuItem); $script:items = @($A::RootElement.FindAll('Descendants', $i)); $n = $script:items | % { $_.Current.Name }; $n | % { Write-Host "  MENU $_" }; $n }
+function Background-Menu { # كلك يمين بمكان فارغ
+  $r = $script:win.Current.BoundingRectangle; $x = [int]($r.X + $r.Width * .6); $y = [int]($r.Y + $r.Height * .8); [M]::Click($x, $y, $false); Start-Sleep -Milliseconds 500; [M]::Click($x, $y, $true); Start-Sleep 4 }
+Add-Type 'using System;using System.Runtime.InteropServices;public static class M{[DllImport("user32.dll")]static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);public static void Click(int x,int y,bool right){SetCursorPos(x,y);System.Threading.Thread.Sleep(150);mouse_event(right?8u:2u,0,0,0,UIntPtr.Zero);mouse_event(right?16u:4u,0,0,0,UIntPtr.Zero);}}'
+
+$W = Join-Path $env:TEMP 'ibf-e'; Remove-Item $W -Recurse -Force -EA 0; $src = New-Item -ItemType Directory "$W\المصدر"; $d1 = New-Item -ItemType Directory "$W\وجهة 1"; $d2 = New-Item -ItemType Directory "$W\وجهة 2"; $d3 = New-Item -ItemType Directory "$W\وجهة 3"
+$f1 = "$src\تقرير.txt"; $f2 = "$src\صورة.jpg"; Set-Content $f1 'one'; Set-Content $f2 'two'
+Need (Test-Path $exe) 'installed'; Need (Wait-For { Get-CimInstance Win32_Process | ? { $_.Name -eq 'IBRA FILES.exe' -and $_.CommandLine -match '--agent' } }) 'shortcut helper is running'
+$log = "$env:TEMP\ibf-main.txt"; Start-Process $exe "--install-main `"$log`"" -Wait; Write-Host (Get-Content $log -Raw); Need ((Get-Content $log)[0] -eq 'ok') 'main menu package registered'
+if (-not (Get-Process explorer -EA 0)) { Start-Process explorer; Start-Sleep 8 }
+
+Clip @($f1, $f2) $false
+$sh = New-Object -ComObject Shell.Application; $v = @($sh.Namespace("$W").ParseName('وجهة 1').Verbs() | % Name); $v | % { Write-Host "  VERB $_" }; Need ($v -contains 'لصق داخل هذا الفولدر') 'classic menu on a folder'
+
+Open-Dir $d1; Background-Menu; $m = Menu; Shot 'explorer-menu'; Need ($m -contains 'لصق بواسطة IBRA FILES') 'button in the main menu'; Need ($m -contains 'Show more options') 'it is the Windows 11 main menu'
+($items | ? { $_.Current.Name -eq 'لصق بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+Start-Sleep -Milliseconds 900; Shot 'after-paste'; Need (Wait-For { (Test-Path "$d1\تقرير.txt") -and (Test-Path "$d1\صورة.jpg") }) 'pasted from the menu'; Need (Test-Path $f1) 'copy keeps the source'
+
+[Windows.Forms.Clipboard]::SetText('hello'); Start-Sleep 3; Background-Menu; $m = Menu; Need (-not ($m -contains 'لصق بواسطة IBRA FILES')) 'button is hidden when no files are copied'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
+
+Clip @($f1) $true; Open-Dir $d2; $r = $win.Current.BoundingRectangle; [M]::Click([int]($r.X + $r.Width * .6), [int]($r.Y + $r.Height * .8), $false); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('^+v')
+Need (Wait-For { Test-Path "$d2\تقرير.txt" }) 'Ctrl+Shift+V pastes in the open folder'; Need (Wait-For { -not (Test-Path $f1) }) 'cut moves the file'; Need (Wait-For { -not [Windows.Forms.Clipboard]::ContainsFileDropList() }) 'clipboard is cleared after a move'
+
+# نافذة الملف الموجود: تسمية
+Set-Content "$d3\صورة.jpg" 'old'; Clip @($f2) $false; Start-Sleep 3; Start-Process $exe "--paste `"$d3`""
+function Btn($n) { $c = New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::Button); foreach ($w in $A::RootElement.FindAll('Children', $all)) { if ($w.Current.Name -match 'IBRA FILES') { foreach ($b in $w.FindAll('Descendants', $c)) { $t = @($b.FindAll('Descendants', $all) | % { $_.Current.Name }) + $b.Current.Name; if ($t -contains $n) { return $b } } } } }
+$I = [Windows.Automation.InvokePattern]::Pattern; Need (Wait-For { $script:b = Btn 'تسمية'; $script:b }) 'conflict window'; Shot 'conflict'; $b.GetCurrentPattern($I).Invoke(); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('sunset'); Start-Sleep 1; Shot 'rename'; [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+Need (Wait-For { Test-Path "$d3\sunset.jpg" }) 'renamed copy saved'; Need ((Get-Content "$d3\صورة.jpg") -eq 'old') 'existing file untouched'
+
+# نافذة البرنامج تفتح
+$p = Start-Process $exe -PassThru; Start-Sleep 9; Shot 'app'; Need (-not $p.HasExited) 'the app window opens'; $p.CloseMainWindow() | Out-Null
+Start-Process "$app\Uninstall IBRA FILES.exe" '/S' -Wait; Need (Wait-For { -not (Test-Path $exe) } 40) 'uninstalled'; Need (-not (Get-AppxPackage IBRAPROGRAM.IbraFiles*)) 'package removed'; Need (-not (Test-Path 'HKCU:\Software\Classes\Directory\Background\shell\IbraFiles')) 'registry cleaned'

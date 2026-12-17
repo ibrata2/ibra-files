@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><PlatformTarget>x64</PlatformTarget><EnableDefaultItems>false</EnableDefaultItems><NoWarn>CS0649</NoWarn></PropertyGroup>
+  <ItemGroup><Compile Include="Tests.cs;..\src\Native.cs;..\src\Engine.cs"/></ItemGroup>
+</Project>

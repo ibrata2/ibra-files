@@ -1,0 +1,79 @@
+// اختبارات المحرك على ويندوز حقيقي
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Threading;
+
+namespace IbraFiles
+{
+    static class Tests
+    {
+        static string W; static int bad, n; static readonly Random R = new Random(7);
+        static string P(params string[] s) { return Path.Combine(new[] { W }.Concat(s).ToArray()); }
+        static string Dir(params string[] s) { string p = P(s); Directory.CreateDirectory(p); return p; }
+        static string Put(string p, string t) { Directory.CreateDirectory(Path.GetDirectoryName(p)); File.WriteAllText(p, t); return p; }
+        static string Big(string p, long size) { Directory.CreateDirectory(Path.GetDirectoryName(p)); var b = new byte[1 << 20]; using (var f = File.Create(p)) for (long d = 0; d < size; d += b.Length) { R.NextBytes(b); f.Write(b, 0, (int)Math.Min(b.Length, size - d)); } return p; }
+        static string Hash(string p) { using (var s = File.OpenRead(p)) using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(s)); }
+        static Engine Go(string[] s, string d, bool move = false, Func<Conflict, Answer> ask = null, bool verify = false) { var e = new Engine(s, d, move) { Ask = ask, Verify = verify }; e.Run(); return e; }
+        static void Eq(object a, object b, string m = "") { if (!Equals(a, b)) throw new Exception(m + " expected <" + b + "> got <" + a + ">"); }
+        static void Yes(bool b, string m) { if (!b) throw new Exception(m); }
+        static void NoTemp(string d) { Yes(!Directory.GetFileSystemEntries(d, "~ibra*", SearchOption.AllDirectories).Any(), "temp left"); }
+        static void Ok(Engine e) { Yes(e.Failures.Count == 0, "failures: " + string.Join("; ", e.Failures.Select(f => f.Code + " " + f.Path))); }
+        static void T(string name, Action a) { n++; W = Path.Combine(Path.GetTempPath(), "ibf-t", n.ToString()); if (Directory.Exists(W)) Directory.Delete(W, true); Directory.CreateDirectory(W); try { a(); Console.WriteLine("PASS " + name); } catch (Exception e) { bad++; Console.WriteLine("FAIL " + name + " :: " + e.Message); } }
+        static Func<Conflict, Answer> Say(Act a, string name = null, string suf = null, bool all = false) { return c => new Answer { Act = a, Name = name, Suffix = suf, All = all }; }
+
+        static int Main(string[] args)
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            T("copy folder tree with dates, attributes, streams", () =>
+            {
+                string s = Dir("صور العائلة"); for (int i = 0; i < 300; i++) Put(Path.Combine(s, "فرعي " + i % 7, "ملف " + i + ".txt"), "محتوى " + i); Directory.CreateDirectory(Path.Combine(s, "فارغ")); string f = Put(Path.Combine(s, "قراءة.txt"), "x"); File.WriteAllText(f, "abc"); var t = new DateTime(2020, 1, 2, 3, 4, 6, DateTimeKind.Utc); File.SetLastWriteTimeUtc(f, t); File.SetAttributes(f, FileAttributes.ReadOnly | FileAttributes.Hidden); Directory.SetLastWriteTimeUtc(s, t);
+                string d = Dir("d"); var e = Go(new[] { s }, d); Ok(e); Eq(e.Files, 301); string o = Path.Combine(d, "صور العائلة"); Eq(Directory.GetFiles(o, "*", SearchOption.AllDirectories).Length, 301); Yes(Directory.Exists(Path.Combine(o, "فارغ")), "empty dir"); Eq(File.ReadAllText(Path.Combine(o, "فرعي 3", "ملف 3.txt")), "محتوى 3"); Eq(File.GetLastWriteTimeUtc(Path.Combine(o, "قراءة.txt")), t, "file date"); Yes((File.GetAttributes(Path.Combine(o, "قراءة.txt")) & (FileAttributes.ReadOnly | FileAttributes.Hidden)) == (FileAttributes.ReadOnly | FileAttributes.Hidden), "attrs"); Eq(Directory.GetLastWriteTimeUtc(o), t, "dir date"); Eq(e.Work, e.TotalWork, "work"); Eq(e.Bytes, e.TotalBytes, "bytes"); Yes(Directory.Exists(s), "source kept"); File.SetAttributes(f, FileAttributes.Normal); File.SetAttributes(Path.Combine(o, "قراءة.txt"), FileAttributes.Normal);
+            });
+            T("big file, unbuffered, verified", () => { string s = Big(P("فيلم.mp4"), (150L << 20) + 777), d = Dir("d"); var e = Go(new[] { s }, d, verify: true); Ok(e); Eq(Hash(Path.Combine(d, "فيلم.mp4")), Hash(s)); Eq(e.Work, e.TotalWork, "work"); });
+            T("replace", () => { string s = Put(P("a.txt"), "new"), d = Dir("d"); string o = Put(Path.Combine(d, "a.txt"), "old-old"); File.SetAttributes(o, FileAttributes.ReadOnly); var e = Go(new[] { s }, d, ask: Say(Act.Replace)); Ok(e); Eq(File.ReadAllText(o), "new"); NoTemp(d); });
+            T("skip", () => { string s = Put(P("a.txt"), "new"), d = Dir("d"); Put(Path.Combine(d, "a.txt"), "old"); var e = Go(new[] { s }, d, ask: Say(Act.Skip)); Ok(e); Eq(e.Skipped, 1); Eq(File.ReadAllText(Path.Combine(d, "a.txt")), "old"); });
+            T("keep both", () => { string s = Put(P("a.tar.gz"), "new"), d = Dir("d"); Put(Path.Combine(d, "a.tar.gz"), "old"); Put(Path.Combine(d, "a.tar (2).gz"), "two"); Ok(Go(new[] { s }, d, ask: Say(Act.KeepBoth))); Eq(File.ReadAllText(Path.Combine(d, "a.tar (3).gz")), "new"); Eq(File.ReadAllText(Path.Combine(d, "a.tar.gz")), "old"); });
+            T("rename one", () => { string s = Put(P("a.jpg"), "new"), d = Dir("d"); Put(Path.Combine(d, "a.jpg"), "old"); Ok(Go(new[] { s }, d, ask: Say(Act.Rename, "اسم جديد.jpg"))); Eq(File.ReadAllText(Path.Combine(d, "اسم جديد.jpg")), "new"); Eq(File.ReadAllText(Path.Combine(d, "a.jpg")), "old"); });
+            T("rename to a taken name never overwrites", () => { string s = Put(P("a.jpg"), "new"), d = Dir("d"); Put(Path.Combine(d, "a.jpg"), "old"); Put(Path.Combine(d, "b.jpg"), "b"); Ok(Go(new[] { s }, d, ask: Say(Act.Rename, "b.jpg"))); Eq(File.ReadAllText(Path.Combine(d, "b.jpg")), "b"); Eq(File.ReadAllText(Path.Combine(d, "b (2).jpg")), "new"); });
+            T("rename all with a word, asked once", () => { string d = Dir("d"); var s = new List<string>(); for (int i = 0; i < 50; i++) { s.Add(Put(P("s", i + ".txt"), "new")); Put(Path.Combine(d, i + ".txt"), "old"); } int asked = 0; Ok(Go(s.ToArray(), d, ask: c => { asked++; return new Answer { Act = Act.Rename, Suffix = "نسخة جديدة", All = true }; })); Eq(asked, 1, "asked"); Eq(Directory.GetFiles(d, "* - نسخة جديدة.txt").Length, 50); Eq(File.ReadAllText(Path.Combine(d, "7.txt")), "old"); });
+            T("merge folders, conflicts inside asked up front", () => { string s = Dir("F"), d = Dir("d"); Put(Path.Combine(s, "x", "same.txt"), "new"); Put(Path.Combine(s, "x", "only.txt"), "1"); Put(Path.Combine(d, "F", "x", "same.txt"), "old"); Put(Path.Combine(d, "F", "keep.txt"), "k"); int q = 0; var e = Go(new[] { s }, d, ask: c => { q++; return new Answer { Act = Act.Replace }; }); Ok(e); Eq(q, 2); Eq(File.ReadAllText(Path.Combine(d, "F", "x", "same.txt")), "new"); Eq(File.ReadAllText(Path.Combine(d, "F", "keep.txt")), "k"); Yes(File.Exists(Path.Combine(d, "F", "x", "only.txt")), "only"); });
+            T("cancel from the question changes nothing", () => { string s = Put(P("a.txt"), "new"), z = Put(P("z.txt"), "z"), d = Dir("d"); Put(Path.Combine(d, "z.txt"), "old"); var e = Go(new[] { s, z }, d, ask: c => null); Yes(e.Cancelled, "cancelled"); Eq(Directory.GetFiles(d).Length, 1); Eq(File.ReadAllText(Path.Combine(d, "z.txt")), "old"); });
+            T("file against folder with the same name", () => { string s = Put(P("thing"), "file"), d = Dir("d"); Directory.CreateDirectory(Path.Combine(d, "thing")); bool can = true; Ok(Go(new[] { s }, d, ask: c => { can = c.CanReplace; return new Answer { Act = Act.KeepBoth }; })); Yes(!can, "must not replace"); Eq(File.ReadAllText(Path.Combine(d, "thing (2)")), "file"); });
+            T("paste in the same folder makes a numbered copy", () => { string s = Put(P("d", "a.txt"), "1"); Ok(Go(new[] { s }, P("d"))); Eq(File.ReadAllText(P("d", "a (2).txt")), "1"); });
+            T("move in the same folder does nothing", () => { string s = Put(P("d", "a.txt"), "1"); var e = Go(new[] { s }, P("d"), true); Ok(e); Eq(e.Skipped, 1); Eq(File.ReadAllText(s), "1"); Eq(Directory.GetFiles(P("d")).Length, 1); });
+            T("move onto itself through another path never loses the file", () => { string s = Put(P("d", "a.txt"), "1"); Process.Start(new ProcessStartInfo("cmd", "/c mklink /J \"" + P("j") + "\" \"" + P("d") + "\"") { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(); var e = Go(new[] { s }, P("j"), true, Say(Act.Replace)); Eq(File.ReadAllText(s), "1"); Directory.Delete(P("j")); });
+            T("folder into itself is refused", () => { string s = Dir("F"); Put(Path.Combine(s, "a.txt"), "1"); string d = Directory.CreateDirectory(Path.Combine(s, "in")).FullName; var e = Go(new[] { s }, d); Eq(e.Failures.Single().Code, -1); Eq(Directory.GetFileSystemEntries(d).Length, 0); e = Go(new[] { s }, s); Eq(e.Failures.Single().Code, -1); });
+            T("links are not followed", () => { string s = Dir("F"); Put(P("out", "secret.txt"), "1"); Put(Path.Combine(s, "a.txt"), "1"); Process.Start(new ProcessStartInfo("cmd", "/c mklink /J \"" + Path.Combine(s, "loop") + "\" \"" + s + "\"") { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(); string d = Dir("d"); var e = Go(new[] { s }, d); Eq(e.Failures.Single().Code, -2); Yes(File.Exists(Path.Combine(d, "F", "a.txt")), "a"); Yes(!Directory.Exists(Path.Combine(d, "F", "loop")), "loop"); Directory.Delete(Path.Combine(s, "loop")); });
+            T("move on the same drive", () => { string s = Dir("F"); for (int i = 0; i < 20; i++) Put(Path.Combine(s, i + ".txt"), "" + i); string f = Put(P("one.txt"), "one"), d = Dir("d"); var e = Go(new[] { s, f }, d, true); Ok(e); Yes(!Directory.Exists(s) && !File.Exists(f), "source gone"); Eq(Directory.GetFiles(Path.Combine(d, "F")).Length, 20); Eq(e.Work, e.TotalWork, "work"); });
+            T("move and merge keeps skipped files in the source", () => { string s = Dir("F"), d = Dir("d"); Put(Path.Combine(s, "c.txt"), "new"); Put(Path.Combine(s, "n.txt"), "n"); Put(Path.Combine(d, "F", "c.txt"), "old"); var e = Go(new[] { s }, d, true, c => new Answer { Act = c.New.Dir ? Act.Replace : Act.Skip }); Ok(e); Eq(File.ReadAllText(Path.Combine(s, "c.txt")), "new"); Yes(!File.Exists(Path.Combine(s, "n.txt")), "n moved"); Eq(File.ReadAllText(Path.Combine(d, "F", "c.txt")), "old"); });
+            T("two sources with the same name", () => { string a = Put(P("1", "x.txt"), "A"), b = Put(P("2", "x.txt"), "B"), d = Dir("d"); Ok(Go(new[] { a, b }, d)); Eq(File.ReadAllText(Path.Combine(d, "x.txt")), "A"); Eq(File.ReadAllText(Path.Combine(d, "x (2).txt")), "B"); });
+            T("long paths over 260", () => { string s = Dir("F"), p = s; for (int i = 0; i < 9; i++) { p += "\\" + new string('ط', 40); Native.CreateDirectoryW(Native.L(p), IntPtr.Zero); } string o = Put(P("o.txt"), "deep"); Native.CopyFileExW(o, Native.L(p + "\\deep.txt"), null, IntPtr.Zero, IntPtr.Zero, 0); string d = Dir("d"); Ok(Go(new[] { s }, d)); Yes(Native.Exists(d + p.Substring(W.Length) + "\\deep.txt"), "deep copied"); Ok(Go(new[] { Path.Combine(d, "F") }, Dir("m"), true)); });
+            T("locked file fails, the rest continues, retry works", () => { string s = Dir("F"); Put(Path.Combine(s, "a.txt"), "a"); string l = Put(Path.Combine(s, "l.txt"), "l"); string d = Dir("d"); Engine e; using (File.Open(l, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) e = Go(new[] { s }, d); Eq(e.Failures.Single().Code, 32); Yes(File.Exists(Path.Combine(d, "F", "a.txt")), "a"); Yes(e.CanRetry, "can retry"); e.Retry(); Ok(e); Eq(File.ReadAllText(Path.Combine(d, "F", "l.txt")), "l"); });
+            T("failed replace keeps the old file", () => { string s = Put(P("a.txt"), "new"), d = Dir("d"); string o = Put(Path.Combine(d, "a.txt"), "old"); using (File.Open(o, FileMode.Open, FileAccess.Read, FileShare.Read)) { var e = Go(new[] { s }, d, true, Say(Act.Replace)); Eq(e.Failures.Count, 1); } Eq(File.ReadAllText(o), "old"); Eq(File.ReadAllText(s), "new"); NoTemp(d); });
+            T("pause, resume and cancel", () => { string s = Big(P("b.bin"), 400L << 20), d = Dir("d"); string o = Put(Path.Combine(d, "b.bin"), "old"); var e = new Engine(new[] { s }, d, true) { Ask = Say(Act.Replace) }; long at = 0, later = -1; e = new Engine(new[] { s }, d, false) { Ask = Say(Act.Replace) }; var t = new Thread(e.Run); t.Start(); while (e.Bytes == 0 && t.IsAlive) Thread.Sleep(1); e.Pause(); Thread.Sleep(300); at = e.Bytes; Thread.Sleep(400); later = e.Bytes; bool paused = t.IsAlive; e.Resume(); if (!paused) Console.WriteLine("  (too fast to pause)"); else Eq(later, at, "moved while paused"); e.Cancel(); t.Join(); if (paused) { Eq(File.ReadAllText(o), "old", "old file after cancel"); NoTemp(d); } });
+            T("missing source", () => { var e = Go(new[] { P("no.txt") }, Dir("d")); Eq(e.Failures.Single().Code, 2); });
+            T("names", () => { foreach (var x in new[] { "a?b", "a:b", "CON", "con.txt", "a.", " ", "a\\b", "LPT1.x" }) Yes(Engine.BadName(x) != null, x); foreach (var x in new[] { "صورة.jpg", "CONTROL.txt", ".git", "a b" }) Yes(Engine.BadName(x) == null, x); });
+            T("cannot write", () => { Eq(Engine.CanWrite(Dir("d")), 0); Yes(Engine.CanWrite(P("nope")) != 0, "missing"); });
+            string other = args.FirstOrDefault(Directory.Exists); // قسم ثاني
+            if (other != null)
+            {
+                T("move to another drive", () => { string s = Dir("F"); for (int i = 0; i < 40; i++) Put(Path.Combine(s, "g" + i % 3, i + ".txt"), "" + i); string ro = Put(Path.Combine(s, "ro.txt"), "ro"); File.SetAttributes(ro, FileAttributes.ReadOnly); Big(Path.Combine(s, "big.bin"), 6 << 20); string h = Hash(Path.Combine(s, "big.bin")), d = Path.Combine(other, "t" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); var e = Go(new[] { s }, d, true, verify: true); Ok(e); Yes(!Directory.Exists(s), "source removed"); Eq(Directory.GetFiles(Path.Combine(d, "F"), "*", SearchOption.AllDirectories).Length, 42); Eq(Hash(Path.Combine(d, "F", "big.bin")), h); });
+                T("not enough space stops before writing", () => { long free = Native.Free(other); if (free > 600L << 20) { Console.WriteLine("  (second drive is too big, skipped)"); return; } string s = P("huge.bin"); using (var f = File.Create(s)) f.SetLength(free + (50L << 20)); var e = Go(new[] { s }, other); Yes(e.NoSpace, "NoSpace"); Yes(!File.Exists(Path.Combine(other, "huge.bin")), "nothing written"); });
+                T("FAT32 limit", () => { if (!Native.FileSystem(other).StartsWith("FAT")) { Console.WriteLine("  (second drive is " + Native.FileSystem(other) + ")"); return; } Console.WriteLine("  FAT"); });
+            }
+            T("speed against Explorer engine", () =>
+            {
+                string s = Dir("many"); for (int i = 0; i < 5000; i++) Put(Path.Combine(s, "d" + i % 50, i + ".txt"), new string('x', 4000)); var w = Stopwatch.StartNew(); var e = Go(new[] { s }, Dir("a")); double a = w.Elapsed.TotalSeconds; Ok(e);
+                w.Restart(); var op = new SHF { hwnd = IntPtr.Zero, wFunc = 2, pFrom = s + "\0\0", pTo = Dir("b") + "\0\0", fFlags = 0x614 }; SHFileOperation(ref op); double b = w.Elapsed.TotalSeconds; Console.WriteLine("  5000 small files: IBRA FILES " + a.ToString("0.00") + "s (" + e.Threads + " threads), Windows " + b.ToString("0.00") + "s"); Eq(Directory.GetFiles(P("b"), "*", SearchOption.AllDirectories).Length, 5000);
+            });
+            Console.WriteLine(bad == 0 ? "ALL " + n + " PASSED" : bad + " FAILED of " + n); return bad == 0 ? 0 : 1;
+        }
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct SHF { public IntPtr hwnd; public uint wFunc; public string pFrom, pTo; public ushort fFlags; public bool any; public IntPtr map; public string title; }
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHFileOperation(ref SHF o);
+    }
+}

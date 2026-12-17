@@ -1,0 +1,63 @@
+name: Build & Release
+# يبني البرنامج على ويندوز حقيقي، يختبره، ينصبه ويجرب الزر بالمستكشف، وينشر الإصدار إذا إله ملف releases/notes
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'TELEGRAM_POST.md', '.ibra/**', 'docs/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          $v = ([xml](Get-Content IbraFiles.csproj)).Project.PropertyGroup.Version; "VER=$v" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          dotnet build IbraFiles.csproj -c Release -o dist/app -v q -nologo; if ($LASTEXITCODE) { exit 1 }
+          Copy-Item src/fonts/OFL-Cairo.txt dist/app; Get-ChildItem dist/app
+      - name: Paste button
+        run: ./shell/build.ps1
+      - name: Engine tests
+        run: |
+          dotnet build tests/Tests.csproj -c Release -o dist/tests -v q -nologo; if ($LASTEXITCODE) { exit 1 }
+          $vhd = "$env:TEMP\ibf.vhdx"; "create vdisk file=`"$vhd`" maximum=300 type=expandable`nattach vdisk`ncreate partition primary`nformat fs=ntfs quick label=IBF`nassign letter=V" | Out-File "$env:TEMP\dp.txt" -Encoding ascii; diskpart /s "$env:TEMP\dp.txt" | Out-Null
+          dist/tests/Tests.exe V:\; exit $LASTEXITCODE
+      - name: Screens
+        run: |
+          Start-Process "dist/app/IBRA FILES.exe" "--shots `"$PWD\smoke\ui`"" -Wait; (Get-ChildItem smoke/ui).Count
+      - name: Installer
+        run: |
+          choco install nsis -y --no-progress | Out-Null
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /V2 "/DVERSION=$env:VER" build/installer.nsi; if ($LASTEXITCODE) { exit 1 }
+          Start-Process "dist/IBRA-FILES-Setup-$env:VER.exe" '/S' -Wait
+      - name: Try it in real Explorer
+        shell: powershell
+        run: ./scripts/explorer-test.ps1
+      - name: Defender scan
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"; if (Test-Path $mp) { & $mp -Scan -ScanType 3 -File (Resolve-Path "dist/IBRA-FILES-Setup-$env:VER.exe").Path -DisableRemediation; Write-Host "Defender exit code: $LASTEXITCODE" }; exit 0
+      - name: Keep screens
+        if: always()
+        shell: bash
+        run: |
+          [ -d smoke ] || exit 0
+          cd smoke && git init -q -b screens && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens $GITHUB_SHA" && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" screens
+      - name: Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f "releases/notes/$VER.md" ] || { echo "no notes, no release"; exit 0; }
+          gh release view "v$VER" >/dev/null 2>&1 && { echo "already released"; exit 0; }
+          f="dist/IBRA-FILES-Setup-$VER.exe"; sha=$(sha256sum "$f" | cut -d' ' -f1); kb=$(( $(stat -c %s "$f") / 1024 ))
+          { cat "releases/notes/$VER.md"; echo; echo "**الملف:** \`IBRA-FILES-Setup-$VER.exe\` — ${kb} KB — ويندوز 10/11 (64-bit)"; echo; echo "**SHA-256:** \`$sha\`"; echo; echo "برمجة وتطوير ابراهيم الخزرجي — https://ibraprogram.netlify.app/"; } > body.md
+          gh release create "v$VER" "$f" --target "$GITHUB_SHA" --title "IBRA FILES $VER" --notes-file body.md --latest
