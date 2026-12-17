@@ -35,11 +35,14 @@ jobs:
         run: |
           Start-Process "dist/app/IBRA FILES.exe" "--shots `"$PWD\smoke\ui`"" -Wait; (Get-ChildItem smoke/ui).Count
       - name: Installer
+        timeout-minutes: 8
         run: |
           choco install nsis -y --no-progress | Out-Null
           & "C:\Program Files (x86)\NSIS\makensis.exe" /V2 "/DVERSION=$env:VER" build/installer.nsi; if ($LASTEXITCODE) { exit 1 }
-          Start-Process "dist/IBRA-FILES-Setup-$env:VER.exe" '/S' -Wait
+          # بدون Start-Process -Wait لأنه ينتظر حتى مساعد الاختصار اللي يبقى شغّال
+          $p = [Diagnostics.Process]::Start((Resolve-Path "dist/IBRA-FILES-Setup-$env:VER.exe").Path, '/S'); if (-not $p.WaitForExit(90000)) { throw 'installer hangs' }; Write-Host "installer exit $($p.ExitCode)"
       - name: Try it in real Explorer
+        timeout-minutes: 12
         shell: powershell
         run: ./scripts/explorer-test.ps1
       - name: Defender scan
