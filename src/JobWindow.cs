@@ -22,7 +22,7 @@ namespace IbraFiles
     class JobWindow : Window
     {
         readonly Engine _e; readonly uint _clip; readonly Stopwatch _sw = new Stopwatch(); readonly DispatcherTimer _t; readonly Queue<double[]> _hist = new Queue<double[]>(); bool _done;
-        readonly TextBlock _title, _pct, _cur, _speed, _left, _files, _size; readonly ProgressBar _bar; readonly Border _root; Button _pause, _cancel; bool _retry; public int Code;
+        readonly Tb _title, _pct, _cur, _speed, _left, _files, _size; readonly ProgressBar _bar; readonly Border _root; Button _pause, _cancel; bool _retry; public int Code;
 
         public JobWindow(Engine e, uint clip)
         {

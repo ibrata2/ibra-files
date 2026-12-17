@@ -27,8 +27,9 @@ namespace IbraFiles
         }
         public static async Task<List<StoreApp>> Latest()
         {
-            return (await Apps()).Select(a => { DateTime t; DateTime.TryParse(Str(a, "createdAt"), out t); return new StoreApp { Name = Str(a, "name"), Slug = Str(a, "slug"), Tag = Str(a, "tagline"), Icon = Str(a, "icon"), Date = t }; }).Where(a => a.Name != "" && a.Slug != "" && a.Slug.ToLowerInvariant() != "ibra-files").OrderByDescending(a => a.Date).Take(10).ToList();
+            return (await Apps()).Select(a => { DateTime t; DateTime.TryParse(Str(a, "createdAt"), out t); return new StoreApp { Name = Str(a, "name"), Slug = Str(a, "slug"), Tag = Str(a, "tagline"), Icon = Full(Str(a, "icon")), Date = t }; }).Where(a => a.Name != "" && a.Slug != "" && a.Slug.ToLowerInvariant() != "ibra-files").OrderByDescending(a => a.Date).Take(10).ToList();
         }
+        static string Full(string u) { return u.StartsWith("/") && !u.StartsWith("//") ? SITE + u : u; } // الموقع يرجع روابط مختصرة
         public static Task<byte[]> Get(string u) { return H.GetByteArrayAsync(u); }
 
         public class Upd { public string Version, Url, Sha; }

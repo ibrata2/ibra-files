@@ -12,6 +12,22 @@ using Microsoft.Win32;
 
 namespace IbraFiles
 {
+    // نص يفهم الأجزاء اللي لازم تبقى من اليسار لليمين (تاريخ، حجم، أسماء إنكليزية) ويحطها بجزء مستقل
+    class Tb : TextBlock
+    {
+        string _t = "";
+        public new string Text
+        {
+            get { return _t; }
+            set
+            {
+                if (_t == value && Inlines.Count > 0) return; _t = value ?? ""; Inlines.Clear(); var b = new System.Text.StringBuilder(); int d = 0;
+                Action<bool> cut = l => { if (b.Length == 0) return; var r = new System.Windows.Documents.Run(b.ToString()); if (l) r.FlowDirection = FlowDirection.LeftToRight; Inlines.Add(r); b.Clear(); };
+                foreach (char c in _t) if (c == '\u2066') { if (d++ == 0) cut(false); } else if (c == '\u2069') { if (--d == 0) cut(true); } else b.Append(c); cut(false);
+            }
+        }
+    }
+
     static class U
     {
         public static bool Light; public static Brush Text, Mut, Ac, Red, Good, Bad, Line, Panel, Panel2, Inset, Body; public static Color BodyColor; public static ResourceDictionary Res;
@@ -52,8 +68,8 @@ namespace IbraFiles
         static BitmapImage _ic; public static BitmapImage Icon() { if (_ic == null) { _ic = new BitmapImage(new Uri("pack://application:,,,/icon.png")); _ic.Freeze(); } return _ic; }
         public static Image Logo(double n) { var i = new Image { Source = Icon(), Width = n, Height = n, FlowDirection = FlowDirection.LeftToRight }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); return i; }
 
-        public static TextBlock Tx(string s, double size = 14, Brush b = null, bool bold = false) { return new TextBlock { Text = s, FontSize = size, Foreground = b ?? Text, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap }; }
-        public static TextBlock One(string s, double size = 14, Brush b = null, bool bold = false) { var t = Tx(s, size, b, bold); t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; return t; }
+        public static Tb Tx(string s, double size = 14, Brush b = null, bool bold = false) { return new Tb { Text = s, FontSize = size, Foreground = b ?? Text, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap }; }
+        public static Tb One(string s, double size = 14, Brush b = null, bool bold = false) { var t = Tx(s, size, b, bold); t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; return t; }
         public static Button Btn(object c, Action a, bool pri = false) { var b = new Button { Content = c, Style = (Style)Res[pri ? "Pri" : "Btn"] }; b.Click += (s, e) => a(); return b; }
         public static CheckBox Switch(string t, string sub, bool on, Action<bool> ch) { var c = new CheckBox { Style = (Style)Res["Sw"], IsChecked = on, Margin = new Thickness(0, 7, 0, 7), Content = sub == null ? (object)Tx(t) : V(0, Tx(t, 14, null, true), Tx(sub, 12.5, Mut)) }; c.Click += (s, e) => ch(c.IsChecked == true); return c; }
         public static StackPanel V(double gap, params UIElement[] e) { return St(Orientation.Vertical, gap, e); }

@@ -56,9 +56,9 @@ namespace IbraFiles
         }
         static readonly string[] U = { "B", "KB", "MB", "GB", "TB" };
         // الأرقام تبقى من اليسار لليمين حتى داخل النص العربي
-        public static string Bytes(double b) { int i = 0; while (b >= 1000 && i < 4) { b /= 1024; i++; } return "\u200E" + (i == 0 ? ((long)b).ToString() : b.ToString(b >= 100 ? "0" : b >= 10 ? "0.0" : "0.00", System.Globalization.CultureInfo.InvariantCulture)) + "\u00A0" + U[i] + "\u200E"; }
-        public static string Time(double s) { if (s < 0 || double.IsNaN(s) || s > 359999) return "—"; int n = (int)System.Math.Ceiling(s); return "\u200E" + (n >= 3600 ? (n / 3600) + ":" + (n / 60 % 60).ToString("00") + ":" + (n % 60).ToString("00") : (n / 60) + ":" + (n % 60).ToString("00")) + "\u200E"; }
-        public static string Ltr(string s) { return "\u200E" + s + "\u200E"; }
+        public static string Bytes(double b) { int i = 0; while (b >= 1000 && i < 4) { b /= 1024; i++; } return "\u2066" + (i == 0 ? ((long)b).ToString() : b.ToString(b >= 100 ? "0" : b >= 10 ? "0.0" : "0.00", System.Globalization.CultureInfo.InvariantCulture)) + "\u00A0" + U[i] + "\u2069"; }
+        public static string Time(double s) { if (s < 0 || double.IsNaN(s) || s > 359999) return "—"; int n = (int)System.Math.Ceiling(s); return "\u2066" + (n >= 3600 ? (n / 3600) + ":" + (n / 60 % 60).ToString("00") + ":" + (n % 60).ToString("00") : (n / 60) + ":" + (n % 60).ToString("00")) + "\u2069"; }
+        public static string Ltr(string s) { return "\u2066" + s + "\u2069"; }
         // اسم بدون حروف عربية يبقى من اليسار لليمين كامل
         public static string Iso(string s) { foreach (char c in s) if (c >= 0x590 && c <= 0x8FF) return s; return Ltr(s); }
     }
