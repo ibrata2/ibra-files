@@ -15,7 +15,7 @@ namespace IbraFiles
     static class U
     {
         public static bool Light; public static Brush Text, Mut, Ac, Red, Good, Bad, Line, Panel, Panel2, Inset, Body; public static Color BodyColor; public static ResourceDictionary Res;
-        public static readonly FontFamily Font = new FontFamily(new Uri("pack://application:,,,/"), "./fonts/#Cairo, Segoe UI, Tahoma");
+        public static readonly FontFamily Font = new FontFamily("Segoe UI, Tahoma");
         static Brush B(string c) { var b = (Brush)new BrushConverter().ConvertFromString(c); b.Freeze(); return b; }
 
         public static void Load()

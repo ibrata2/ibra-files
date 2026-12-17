@@ -23,7 +23,7 @@ jobs:
         run: |
           $v = ([xml](Get-Content IbraFiles.csproj)).Project.PropertyGroup.Version; "VER=$v" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
           dotnet build IbraFiles.csproj -c Release -o dist/app -v q -nologo; if ($LASTEXITCODE) { exit 1 }
-          Copy-Item src/fonts/OFL-Cairo.txt dist/app; Get-ChildItem dist/app
+          Get-ChildItem dist/app
       - name: Paste button
         run: ./shell/build.ps1
       - name: Engine tests
