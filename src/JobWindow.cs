@@ -27,12 +27,12 @@ namespace IbraFiles
         public JobWindow(Engine e, uint clip)
         {
             _e = e; _clip = clip; _e.Ask = c => { Answer a = null; Dispatcher.Invoke(() => { _sw.Stop(); var w = new ConflictWindow(c) { Owner = this }; w.ShowDialog(); a = w.Result; _sw.Start(); Activate(); }); return a; };
-            U.Win(this, "IBRA FILES", 500); ResizeMode = ResizeMode.CanMinimize; TaskbarItemInfo = new TaskbarItemInfo();
+            U.Win(this, "IBRA FILES", 540); ResizeMode = ResizeMode.CanMinimize; TaskbarItemInfo = new TaskbarItemInfo();
             _title = U.Tx(T.S("scan"), 17, null, true); _title.TextAlignment = TextAlignment.Center; var dest = U.One(T.S("to") + " " + T.Ltr(e.Dest), 13, U.Mut); dest.TextAlignment = TextAlignment.Center; dest.ToolTip = e.Dest;
             _pct = U.Tx("\u2026", 46, null, true); _pct.TextAlignment = TextAlignment.Center; _pct.FlowDirection = FlowDirection.LeftToRight; _pct.LineHeight = 60; _bar = new ProgressBar { Style = (Style)U.Res["Bar"] };
             _cur = U.One(" ", 13, U.Mut); _cur.TextAlignment = TextAlignment.Center; _speed = U.One("—", 15, null, true); _left = U.One("—", 15, null, true); _files = U.One("—", 15, null, true); _size = U.One("—", 15, null, true);
             _pause = U.Btn(T.S("pause"), TogglePause); _cancel = U.Btn(T.S("cancel"), DoCancel); var btns = U.H(10, _pause, _cancel); btns.HorizontalAlignment = HorizontalAlignment.Center;
-            _root = new Border { Padding = new Thickness(26, 16, 26, 22), Child = U.V(10, _title, dest, _pct, _bar, _cur, U.Cols(8, Stat("speed", _speed), 1, Stat("left", _left), 1, Stat("files", _files), 1, Stat("size", _size), 1.3), btns) }; Content = _root;
+            _root = new Border { Padding = new Thickness(26, 16, 26, 22), Child = U.V(10, _title, dest, _pct, _bar, _cur, U.Cols(8, Stat("speed", _speed), 1, Stat("left", _left), 1, Stat("files", _files), 1.3, Stat("size", _size), 1.9), btns) }; Content = _root;
             _t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; _t.Tick += (s, a) => Tick(); Loaded += (s, a) => { if (_demo) return; Activate(); Start(); }; Closing += (s, a) => { if (!_done) { a.Cancel = true; DoCancel(); } };
             PreviewKeyDown += (s, a) => { if (a.Key == Key.Escape) Close(); else if (a.Key == Key.Space && !_done) { TogglePause(); a.Handled = true; } };
         }
@@ -124,9 +124,12 @@ namespace IbraFiles
         [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b")] interface IFactory { [PreserveSig] int GetImage(SZ s, int flags, out IntPtr h); }
         [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)] static extern void SHCreateItemFromParsingName(string p, IntPtr bc, ref Guid i, [MarshalAs(UnmanagedType.Interface)] out IFactory o);
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
+        static readonly string[] PICS = { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic" };
+        static Image Make(ImageSource s, double n) { var i = new Image { Source = s, MaxWidth = n, MaxHeight = n, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); return i; }
         public static UIElement Image(string p, double n)
         {
-            try { Guid g = typeof(IFactory).GUID; IFactory f; SHCreateItemFromParsingName(p, IntPtr.Zero, ref g, out f); IntPtr h; if (f.GetImage(new SZ { X = 192, Y = 192 }, 0, out h) != 0) return null; try { var s = Alpha(h); return new Image { Source = s, MaxWidth = n, MaxHeight = n, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight }; } finally { DeleteObject(h); } }
+            if (PICS.Contains(Path.GetExtension(p).ToLowerInvariant())) try { using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { var b = new BitmapImage(); b.BeginInit(); b.StreamSource = f; b.CacheOption = BitmapCacheOption.OnLoad; b.DecodePixelWidth = 200; b.EndInit(); b.Freeze(); return Make(b, n); } } catch { }
+            try { Guid g = typeof(IFactory).GUID; IFactory f; SHCreateItemFromParsingName(p, IntPtr.Zero, ref g, out f); IntPtr h; if (f.GetImage(new SZ { X = 192, Y = 192 }, 0, out h) != 0) return null; try { var s = Alpha(h); return Make(s, n); } finally { DeleteObject(h); } }
             catch { return null; }
         }
         [StructLayout(LayoutKind.Sequential)] struct BM { public int Type, W, H, Stride; public short Planes, Bits; public IntPtr Ptr; }

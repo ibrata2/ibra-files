@@ -37,6 +37,7 @@ function Btn($n) { $c = New-Object Windows.Automation.PropertyCondition($A::Cont
 $I = [Windows.Automation.InvokePattern]::Pattern; Need (Wait-For { $script:b = Btn 'تسمية'; $script:b }) 'conflict window'; Shot 'conflict'; $b.GetCurrentPattern($I).Invoke(); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('sunset'); Start-Sleep 1; Shot 'rename'; [Windows.Forms.SendKeys]::SendWait('{ENTER}')
 Need (Wait-For { Test-Path "$d3\sunset.jpg" }) 'renamed copy saved'; Need ((Get-Content "$d3\صورة.jpg") -eq 'old') 'existing file untouched'
 
+try { $ap = Invoke-RestMethod https://ibraprogram.netlify.app/api/apps; $l = if ($ap.apps) { $ap.apps } else { $ap }; $l | sort createdAt -Descending | select -First 10 | % { $r = try { $q = Invoke-WebRequest $_.icon -UseBasicParsing; "$($q.Headers['Content-Type']) $($q.RawContentLength)" } catch { $_.Exception.Message }; Write-Host "  ICON $($_.slug) | $($_.icon) | $r" } } catch { Write-Host "  store: $_" }
 # نافذة البرنامج تفتح
 $p = Start-Process $exe -PassThru; Start-Sleep 9; Shot 'app'; Need (-not $p.HasExited) 'the app window opens'; $p.CloseMainWindow() | Out-Null
 Start-Process "$app\Uninstall IBRA FILES.exe" '/S' -Wait; Need (Wait-For { -not (Test-Path $exe) } 40) 'uninstalled'; Need (-not (Get-AppxPackage IBRAPROGRAM.IbraFiles*)) 'package removed'; Need (-not (Test-Path 'HKCU:\Software\Classes\Directory\Background\shell\IbraFiles')) 'registry cleaned'

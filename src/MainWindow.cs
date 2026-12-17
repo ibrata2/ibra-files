@@ -54,6 +54,7 @@ namespace IbraFiles
         void Store()
         {
             if (_store == null || Apps == null || Apps.Count == 0) return; var a = Apps[_idx]; ImageSource s; _icons.TryGetValue(a.Slug, out s); var img = new Border { Width = 58, Height = 58, CornerRadius = new CornerRadius(13), Background = s == null ? U.Panel2 : (Brush)new ImageBrush(s) { Stretch = Stretch.UniformToFill }, FlowDirection = FlowDirection.LeftToRight };
+            if (s == null) { var l = U.Tx(a.Name.Replace("IBRA", "").Trim().PadRight(1).Substring(0, 1), 24, U.Red, true); l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Center; img.Child = l; }
             var dots = U.H(5); for (int i = 0; i < Apps.Count; i++) { int k = i; var d = new Border { Width = i == _idx ? 20 : 8, Height = 8, CornerRadius = new CornerRadius(4), Background = i == _idx ? U.Ac : U.Mut, Opacity = i == _idx ? 1 : .4, Cursor = Cursors.Hand }; d.MouseLeftButtonUp += (x, y) => { _idx = k; Store(); }; dots.Children.Add(d); d.Margin = new Thickness(i == 0 ? 0 : 5, 0, 0, 0); } dots.VerticalAlignment = VerticalAlignment.Center;
             var tag = U.One(a.Tag, 13, U.Mut); var b = U.Btn(T.S("view"), () => U.Url(Online.SITE + "/app/" + Uri.EscapeDataString(a.Slug))); _store.Child = U.V(8, U.Cols(10, U.Tx(T.S("apps"), 15, null, true), 1, dots, null), U.Card(U.Cols(15, img, null, new Border { VerticalAlignment = VerticalAlignment.Center, Child = U.V(0, U.One(T.Iso(a.Name), 16, null, true), tag) }, 1, b, null), 14));
         }

@@ -50,7 +50,7 @@ namespace IbraFiles
         static void Save(Window w, string f)
         {
             w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = 40; w.Top = 20; w.ShowActivated = false; w.Show(); w.UpdateLayout(); w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle); var c = (FrameworkElement)w.Content; double k = 2, cw = c.ActualWidth, ch = c.ActualHeight; var v = new DrawingVisual();
-            using (var d = v.RenderOpen()) { d.DrawRectangle(U.Body, null, new Rect(0, 0, cw, ch)); d.DrawRectangle(new VisualBrush(c) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, cw, ch)); }
+            using (var d = v.RenderOpen()) { d.DrawRectangle(U.Body, null, new Rect(0, 0, cw, ch)); if (T.Ar) d.PushTransform(new MatrixTransform(-1, 0, 0, 1, cw, 0)); d.DrawRectangle(new VisualBrush(c) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, cw, ch) }, null, new Rect(0, 0, cw, ch)); }
             var r = new RenderTargetBitmap((int)(cw * k), (int)(ch * k), 96 * k, 96 * k, PixelFormats.Pbgra32); r.Render(v); var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(r)); using (var s = File.Create(f)) e.Save(s); w.Hide();
         }
         public static void Run(string dir)
