@@ -1,0 +1,7 @@
+{
+  "name": "IBRA FILES",
+  "description": "نسخ ونقل الملفات بسرعة من قائمة كلك يمين",
+  "icon": "build/icon-1024.png",
+  "category": "أدوات",
+  "screenshots": ["docs/store/01-menu.jpg", "docs/store/02-copy.jpg", "docs/store/03-conflict.jpg", "docs/store/04-home.jpg", "docs/store/05-settings.jpg"]
+}
