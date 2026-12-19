@@ -18,6 +18,7 @@ namespace IbraFiles
         {
             string cmd = a.Length > 0 ? a[0] : "";
             if (cmd == "--agent") { Agent.Run(); return 0; } if (cmd == "--register") { Shell.Register(); return 0; } if (cmd == "--unregister") { Shell.Unregister(); return 0; } if (cmd == "--stop-agent") { Agent.Stop(); return 0; }
+            if (cmd == "--ensure-main") { if (Shell.Win11 && !Shell.MainOn()) Shell.InstallMain(); return 0; }
             if (cmd == "--install-main") { string r = Shell.InstallMain(); if (a.Length > 1) File.WriteAllText(a[1], r + "\n" + Shell.LastError); return r == "ok" ? 0 : 1; }
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; U.Load();
             if (cmd == "--shots") { Shots.Run(a[1]); return 0; } if (cmd == "--paste" && a.Length > 1) return Paste(a[1], a.Contains("--elevated")); app.ShutdownMode = ShutdownMode.OnLastWindowClose; app.Run(new MainWindow()); return 0;

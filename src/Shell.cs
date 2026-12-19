@@ -22,9 +22,9 @@ namespace IbraFiles
 
     static class Shell
     {
-        public const string NAME = "IBRAPROGRAM.IbraFiles.Shell", PKGVER = "1.0.0.0", DIR = "shell-1";
+        public const string NAME = "IBRAPROGRAM.IbraFiles.Shell", PKGVER = "1.0.1.0", DIR = "shell-2";
         const string HERE = "{3F0C6A1E-8B57-4D1F-9E26-5A7C41D0B901}", INTO = "{3F0C6A1E-8B57-4D1F-9E26-5A7C41D0B902}", CLS = @"Software\Classes\", RUN = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        static readonly string[][] VERBS = { new[] { @"Directory\Background\shell\IbraFiles", HERE }, new[] { @"Directory\shell\IbraFiles", INTO }, new[] { @"Drive\shell\IbraFiles", INTO } };
+        static readonly string[][] VERBS = { new[] { @"Directory\Background\shell\IbraFiles", HERE }, new[] { @"Directory\shell\IbraFiles", INTO }, new[] { @"Drive\shell\IbraFiles", INTO }, new[] { @"DesktopBackground\shell\IbraFiles", HERE } };
         public static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
         public static string AppDir { get { return Path.GetDirectoryName(Exe); } }
         public static string Version { get { var v = Assembly.GetExecutingAssembly().GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; } }

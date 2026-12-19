@@ -64,8 +64,7 @@ public:
   IFACEMETHODIMP GetIcon(IShellItemArray*, LPWSTR* o) override { return SHStrDupW((ExePath() + L",0").c_str(), o); }
   IFACEMETHODIMP GetToolTip(IShellItemArray*, LPWSTR* o) override { *o = nullptr; return E_NOTIMPL; }
   IFACEMETHODIMP GetCanonicalName(GUID* g) override { *g = GUID_NULL; return S_OK; }
-  // الزر يختفي إذا ماكو ملفات منسوخة
-  IFACEMETHODIMP GetState(IShellItemArray* a, BOOL, EXPCMDSTATE* s) override { *s = IsClipboardFormatAvailable(CF_HDROP) && !Target(a).empty() ? ECS_ENABLED : ECS_HIDDEN; return S_OK; }
+    IFACEMETHODIMP GetState(IShellItemArray* a, BOOL, EXPCMDSTATE* s) override { *s = Target(a).empty() ? ECS_HIDDEN : ECS_ENABLED; // يبقى ظاهر دائماً return S_OK; }
   IFACEMETHODIMP Invoke(IShellItemArray* a, IBindCtx*) override { std::wstring p = Target(a); return p.empty() ? E_FAIL : Launch(p); }
   IFACEMETHODIMP GetFlags(EXPCMDFLAGS* f) override { *f = ECF_DEFAULT; return S_OK; }
   IFACEMETHODIMP EnumSubCommands(IEnumExplorerCommand** e) override { *e = nullptr; return E_NOTIMPL; }

@@ -1,5 +1,5 @@
 # يبني زر اللصق: DLL + حزمة MSIX خفيفة. يحتاج Visual C++ و Windows SDK
-param([string]$Out = "dist\app\shell-1")
+param([string]$Out = "dist\app\shell-2")
 $ErrorActionPreference = 'Stop'; $src = $PSScriptRoot; New-Item -ItemType Directory -Force $Out | Out-Null; $Out = (Resolve-Path $Out).Path; $tmp = Join-Path $env:TEMP "ibf-shell"; Remove-Item $tmp -Recurse -Force -EA 0; New-Item -ItemType Directory "$tmp\pkg" | Out-Null
 $pf = ${env:ProgramFiles(x86)}; $vs = & "$pf\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 @"
