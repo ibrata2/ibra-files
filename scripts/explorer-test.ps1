@@ -31,6 +31,8 @@ Start-Sleep -Milliseconds 900; Shot 'after-paste'; Need (Wait-For { (Test-Path "
 Clip @($f1) $true; Open-Dir $d2; $r = $win.Current.BoundingRectangle; [M]::Click([int]($r.X + $r.Width * .6), [int]($r.Y + $r.Height * .8), $false); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('^+v')
 Need (Wait-For { Test-Path "$d2\تقرير.txt" }) 'Ctrl+Shift+V pastes in the open folder'; Need (Wait-For { -not (Test-Path $f1) }) 'cut moves the file'; Need (Wait-For { -not [Windows.Forms.Clipboard]::ContainsFileDropList() }) 'clipboard is cleared after a move'
 
+# سطح المكتب
+Clip @($f2) $false; Get-Process explorer -EA 0 | Out-Null; $sh2 = New-Object -ComObject Shell.Application; foreach ($w in @($sh2.Windows())) { try { $w.Quit() } catch {} }; Start-Sleep 2; [M]::Click(900, 300, $false); Start-Sleep -Milliseconds 500; [M]::Click(900, 300, $true); Start-Sleep 4; $m = Menu; Shot 'desktop-menu'; if ($m -contains 'لصق بواسطة IBRA FILES') { Ok 'button on the desktop' } else { Write-Host 'NOTE desktop: not in main menu' }; [Windows.Forms.SendKeys]::SendWait('{ESC}')
 # نافذة الملف الموجود: تسمية
 Set-Content "$d3\صورة.jpg" 'old'; Clip @($f2) $false; Start-Sleep 3; Start-Process $exe "--paste `"$d3`""
 function Btn($n) { $c = New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::Button); foreach ($w in $A::RootElement.FindAll('Children', $all)) { if ($w.Current.Name -match 'IBRA FILES') { foreach ($b in $w.FindAll('Descendants', $c)) { $t = @($b.FindAll('Descendants', $all) | % { $_.Current.Name }) + $b.Current.Name; if ($t -contains $n) { return $b } } } } }
