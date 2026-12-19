@@ -33,11 +33,18 @@ namespace IbraFiles
         public static bool Win11 { get { return Build >= 22000; } }
 
         // القائمة الكلاسيكية: بحساب المستخدم فقط وبدون صلاحيات. بويندوز 10 هي القائمة الأساسية
-        public static void Register()
+        // القائمة الكلاسيكية: بحساب المستخدم فقط وبدون صلاحيات. إذا حزمة القائمة الأولى متفعّلة، ويندوز 11 يعرضها هم بالقائمة الثانية
+        // فنخلي من الكلاسيكية بس اللي الحزمة ما تغطيه (أيقونة الهارد)، حتى ما يطلع الزر مرتين
+        public static void Register() { Classic(Win11 && MainOn()); Hotkey(Cfg.On("Hotkey", true)); }
+        public static void Classic(bool packaged)
         {
             foreach (string c in new[] { HERE, INTO }) using (var k = Registry.CurrentUser.CreateSubKey(CLS + @"CLSID\" + c)) { k.SetValue("", "IBRA FILES"); using (var s = k.CreateSubKey("InprocServer32")) { s.SetValue("", Dll); s.SetValue("ThreadingModel", "Apartment"); } }
-            foreach (var v in VERBS) using (var k = Registry.CurrentUser.CreateSubKey(CLS + v[0])) { k.SetValue("MUIVerb", "IBRA FILES"); k.SetValue("Icon", Exe + ",0"); k.SetValue("ExplorerCommandHandler", v[1]); }
-            SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); Hotkey(Cfg.On("Hotkey", true));
+            foreach (var v in VERBS)
+            {
+                if (packaged && !v[0].StartsWith("Drive")) { try { Registry.CurrentUser.DeleteSubKeyTree(CLS + v[0], false); } catch { } continue; }
+                using (var k = Registry.CurrentUser.CreateSubKey(CLS + v[0])) { k.SetValue("MUIVerb", "IBRA FILES"); k.SetValue("Icon", Exe + ",0"); k.SetValue("ExplorerCommandHandler", v[1]); }
+            }
+            SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
         }
         public static void Unregister()
         {
@@ -75,8 +82,9 @@ namespace IbraFiles
             string dir = Path.Combine(AppDir, DIR), msix = Path.Combine(dir, "IbraFilesShell.msix"), log = Path.Combine(Path.GetTempPath(), "ibf-" + Guid.NewGuid().ToString("N") + ".txt"); if (!Win11 || !File.Exists(msix)) return "fail";
             string inner = "$ProgressPreference='SilentlyContinue'; try { Get-AppxPackage -Name " + Q(NAME) + " | Remove-AppxPackage -ErrorAction SilentlyContinue; Add-AppxPackage -Path " + Q(msix) + " -ExternalLocation " + Q(dir) + " -AllowUnsigned -ErrorAction Stop; 'ok' | Out-File -LiteralPath " + Q(log) + " -Encoding utf8 } catch { [string]$_.Exception.Message | Out-File -LiteralPath " + Q(log) + " -Encoding utf8 }";
             string o = Ps("try { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand'," + Q(Enc(inner)) + " -ErrorAction Stop } catch { 'denied' }");
-            try { LastError = File.ReadAllText(log).Trim(); File.Delete(log); } catch { } if (o.Contains("denied")) return "denied"; return MainOn() ? "ok" : "fail";
+            try { LastError = File.ReadAllText(log).Trim(); File.Delete(log); } catch { } if (o.Contains("denied")) return "denied"; if (!MainOn()) return "fail"; Classic(true); return "ok";
         }
         public static void RemoveMain() { if (Win11) Ps("Get-AppxPackage -Name " + Q(NAME) + " | Remove-AppxPackage", 60000); }
+        public static void TurnOffMain() { RemoveMain(); Classic(false); }
     }
 }

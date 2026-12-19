@@ -20,7 +20,7 @@ Need (Get-AppxPackage IBRAPROGRAM.IbraFiles.Shell | ? Version -eq '1.0.1.0') 'in
 if (-not (Get-Process explorer -EA 0)) { Start-Process explorer; Start-Sleep 8 }
 
 Clip @($f1, $f2) $false
-$sh = New-Object -ComObject Shell.Application; $v = @($sh.Namespace("$W").ParseName('وجهة 1').Verbs() | % Name); $v | % { Write-Host "  VERB $_" }; Need ($v -contains 'لصق داخل هذا الفولدر') 'classic menu on a folder'
+$sh = New-Object -ComObject Shell.Application; Need (-not (Test-Path 'HKCU:\Software\Classes\Directory\Background\shell\IbraFiles')) 'no duplicate classic entry when the main menu is on'; Need (Test-Path 'HKCU:\Software\Classes\Drive\shell\IbraFiles') 'drive icon entry kept'
 
 Open-Dir $d1; Background-Menu; $m = Menu; Shot 'explorer-menu'; Need ($m -contains 'لصق بواسطة IBRA FILES') 'button in the main menu'; Need ($m -contains 'Show more options') 'it is the Windows 11 main menu'
 ($items | ? { $_.Current.Name -eq 'لصق بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
