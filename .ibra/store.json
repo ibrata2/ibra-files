@@ -23,6 +23,6 @@
   "requirements": "ويندوز 10 أو 11 (64-bit)",
   "icon": "build/icon-1024.png",
   "screenshots": ["docs/store/01-menu.jpg", "docs/store/02-copy.jpg", "docs/store/03-conflict.jpg", "docs/store/04-home.jpg", "docs/store/05-settings.jpg"],
-  "changelog": ["- أول إصدار"],
+  "changelog": ["- الزر يتفعّل أثناء التنصيب ويطلع دائماً، وعلى سطح المكتب والهارد"],
   "assets": [{ "match": "IBRA-FILES-Setup-*.exe", "platform": "windows", "variant": "ملف التنصيب" }]
 }

@@ -101,11 +101,11 @@ FunctionEnd
 Section "Install"
   !insertmacro CloseApp
   SetOutPath "$INSTDIR"
-  File /r /x shell-1 "..\dist\app\*.*"
+  File /r /x shell-2 "..\dist\app\*.*"
   ; إضافة القائمة ممكن يكون الويندوز مستخدمها، فإذا محجوزة تبقى نفسها
   SetOverwrite try
-  SetOutPath "$INSTDIR\shell-1"
-  File /nonfatal "..\dist\app\shell-1\*.*"
+  SetOutPath "$INSTDIR\shell-2"
+  File /nonfatal "..\dist\app\shell-2\*.*"
   SetOverwrite on
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall IBRA FILES.exe"
@@ -124,6 +124,9 @@ Section "Install"
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
   ; قائمة الزر اليمين وأيقونة الملفات (بحساب المستخدم فقط)
   ExecWait '"$INSTDIR\${EXENAME}" --register'
+  ; زر القائمة الأولى بويندوز 11: يطلب «نعم» مرة وحدة أثناء التنصيب
+  ExecWait '"$INSTDIR\${EXENAME}" --ensure-main'
+  RMDir /r "$INSTDIR\shell-1"
   ; تحديث داخلي صامت: نعيد تشغيل البرنامج بعد التنصيب
   ${GetParameters} $R0
   ClearErrors

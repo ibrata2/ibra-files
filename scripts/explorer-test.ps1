@@ -16,7 +16,7 @@ Add-Type 'using System;using System.Runtime.InteropServices;public static class 
 $W = Join-Path $env:TEMP 'ibf-e'; Remove-Item $W -Recurse -Force -EA 0; $src = New-Item -ItemType Directory "$W\المصدر"; $d1 = New-Item -ItemType Directory "$W\وجهة 1"; $d2 = New-Item -ItemType Directory "$W\وجهة 2"; $d3 = New-Item -ItemType Directory "$W\وجهة 3"
 $f1 = "$src\تقرير.txt"; $f2 = "$src\صورة.jpg"; Set-Content $f1 'one'; Set-Content $f2 'two'
 Need (Test-Path $exe) 'installed'; Need (Wait-For { Get-CimInstance Win32_Process | ? { $_.Name -eq 'IBRA FILES.exe' -and $_.CommandLine -match '--agent' } }) 'shortcut helper is running'
-$log = "$env:TEMP\ibf-main.txt"; Start-Process $exe "--install-main `"$log`"" -Wait; Write-Host (Get-Content $log -Raw); Need ((Get-Content $log)[0] -eq 'ok') 'main menu package registered'
+Need (Get-AppxPackage IBRAPROGRAM.IbraFiles.Shell | ? Version -eq '1.0.1.0') 'installer registered the main menu button by itself'
 if (-not (Get-Process explorer -EA 0)) { Start-Process explorer; Start-Sleep 8 }
 
 Clip @($f1, $f2) $false
@@ -26,7 +26,7 @@ Open-Dir $d1; Background-Menu; $m = Menu; Shot 'explorer-menu'; Need ($m -contai
 ($items | ? { $_.Current.Name -eq 'لصق بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 Start-Sleep -Milliseconds 900; Shot 'after-paste'; Need (Wait-For { (Test-Path "$d1\تقرير.txt") -and (Test-Path "$d1\صورة.jpg") }) 'pasted from the menu'; Need (Test-Path $f1) 'copy keeps the source'
 
-[Windows.Forms.Clipboard]::SetText('hello'); Start-Sleep 3; Background-Menu; $m = Menu; Need (-not ($m -contains 'لصق بواسطة IBRA FILES')) 'button is hidden when no files are copied'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
+[Windows.Forms.Clipboard]::SetText('hello'); Start-Sleep 3; Background-Menu; $m = Menu; Need ($m -contains 'لصق بواسطة IBRA FILES') 'button stays visible with nothing copied'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
 
 Clip @($f1) $true; Open-Dir $d2; $r = $win.Current.BoundingRectangle; [M]::Click([int]($r.X + $r.Width * .6), [int]($r.Y + $r.Height * .8), $false); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('^+v')
 Need (Wait-For { Test-Path "$d2\تقرير.txt" }) 'Ctrl+Shift+V pastes in the open folder'; Need (Wait-For { -not (Test-Path $f1) }) 'cut moves the file'; Need (Wait-For { -not [Windows.Forms.Clipboard]::ContainsFileDropList() }) 'clipboard is cleared after a move'
