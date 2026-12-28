@@ -21,7 +21,19 @@ namespace IbraFiles
             if (cmd == "--ensure-main") { if (Shell.Win11) { if (!Shell.MainOn()) Shell.InstallMain(); else Shell.Classic(true); } return 0; }
             if (cmd == "--install-main") { string r = Shell.InstallMain(); if (a.Length > 1) File.WriteAllText(a[1], r + "\n" + Shell.LastError); return r == "ok" ? 0 : 1; }
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; U.Load();
-            if (cmd == "--shots") { Shots.Run(a[1]); return 0; } if (cmd == "--paste" && a.Length > 1) return Paste(a[1], a.Contains("--elevated")); app.ShutdownMode = ShutdownMode.OnLastWindowClose; app.Run(new MainWindow()); return 0;
+            if (cmd == "--shots") { Shots.Run(a[1]); return 0; } if (cmd == "--paste" && a.Length > 1) return Paste(a[1], a.Contains("--elevated"));
+            if (cmd == "--delete-list" && a.Length > 1) return Delete(ReadList(a[1]), a.Contains("--elevated")); if (cmd == "--delete" && a.Length > 1) return Delete(a.Skip(1).Where(x => x != "--elevated").ToArray(), a.Contains("--elevated")); app.ShutdownMode = ShutdownMode.OnLastWindowClose; app.Run(new MainWindow()); return 0;
+        }
+        // قائمة الملفات اللي ترسلها قائمة الزر اليمين: ملف مؤقت ينمسح بعد القراءة
+        static string[] ReadList(string f)
+        {
+            f = f.Trim('"'); string[] l; try { l = File.ReadAllLines(f).Select(x => x.Trim()).Where(x => x.Length > 0).ToArray(); } catch { l = new string[0]; }
+            if (Path.GetFileName(f).StartsWith("ibf-del-") || Path.GetFileName(f).StartsWith("del-")) try { File.Delete(f); } catch { } return l;
+        }
+        static int Delete(string[] paths, bool elevated)
+        {
+            if (paths.Length == 0) { Msg.Show(T.S("dmNone"), "", T.S("ok")); return 1; } Remover.Protect.Add(Shell.AppDir);
+            var w = new DeleteWindow(paths, elevated); w.ShowDialog(); return w.Code;
         }
         static bool Admin { get { using (var i = WindowsIdentity.GetCurrent()) return new WindowsPrincipal(i).IsInRole(WindowsBuiltInRole.Administrator); } }
 
@@ -64,6 +76,7 @@ namespace IbraFiles
                     var m = new MainWindow("home", false) { MainOn = true, Apps = Sample() }; m.Go("home"); Save(m, p + "1-home.png"); m.Go("settings"); Save(m, p + "2-settings.png"); m.Go("about"); Save(m, p + "3-about.png"); m.MainOn = false; m.Go("home"); Save(m, p + "4-off.png");
                     Save(new ConflictWindow(c), p + "5-conflict.png"); var r = new ConflictWindow(c); r.ShowRename(); Save(r, p + "6-rename.png"); var en = new Engine(new[] { a }, @"E:\النسخ الاحتياطي", false); var j = new JobWindow(en, 0); Fake(j); Save(j, p + "7-copy.png");
                     en.Failures.Add(new Failure { Path = @"C:\فيلم التخرج.mp4", Code = 223 }); en.Failures.Add(new Failure { Path = @"C:\حسابات.xlsx", Code = 32 }); j.Result(T.F("partial", T.Ltr("2")), T.F("sumDone", T.Ltr("1,248"), T.Bytes(3.4e9), T.Time(62)), false); Save(j, p + "8-errors.png"); en.Failures.Clear(); j.Result(T.S("doneCopy"), T.F("sumDone", T.Ltr("1,250"), T.Bytes(7.9e9), T.Time(94)), true); Save(j, p + "9-done.png");
+                    string[] del = { Path.Combine(src, "صورة العائلة.jpg"), Path.Combine(t, "D") }; Save(new DeleteWindow(del, false), p + "a-delete.png"); var dw = new DeleteWindow(del, false); dw.DemoProgress(); Save(dw, p + "b-deleting.png"); dw = new DeleteWindow(del, false); dw.DemoLocked(); Save(dw, p + "c-locked.png"); dw = new DeleteWindow(del, false); dw.DemoDone(); Save(dw, p + "d-deleted.png");
                 }
             Cfg.Set("Lang", "ar"); Cfg.Set("Theme", "dark");
         }

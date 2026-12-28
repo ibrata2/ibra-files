@@ -48,13 +48,21 @@ jobs:
       - name: Defender scan
         run: |
           $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"; if (Test-Path $mp) { & $mp -Scan -ScanType 3 -File (Resolve-Path "dist/IBRA-FILES-Setup-$env:VER.exe").Path -DisableRemediation; Write-Host "Defender exit code: $LASTEXITCODE" }; exit 0
+      - name: Keep installer for review
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IBRA-FILES-Setup-${{ env.VER }}
+          path: dist/IBRA-FILES-Setup-*.exe
+          retention-days: 14
       - name: Keep screens
         if: always()
         shell: bash
         run: |
           [ -d smoke ] || exit 0
-          cd smoke && git init -q -b screens && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens $GITHUB_SHA" && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" screens
+          cd smoke && git init -q -b screens && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens $GITHUB_SHA" && b=screens; [ "$GITHUB_REF_NAME" = main ] || b=screens-dev; git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:$b
       - name: Release
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

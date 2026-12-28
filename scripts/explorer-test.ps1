@@ -16,7 +16,7 @@ Add-Type 'using System;using System.Runtime.InteropServices;public static class 
 $W = Join-Path $env:TEMP 'ibf-e'; Remove-Item $W -Recurse -Force -EA 0; $src = New-Item -ItemType Directory "$W\المصدر"; $d1 = New-Item -ItemType Directory "$W\وجهة 1"; $d2 = New-Item -ItemType Directory "$W\وجهة 2"; $d3 = New-Item -ItemType Directory "$W\وجهة 3"
 $f1 = "$src\تقرير.txt"; $f2 = "$src\صورة.jpg"; Set-Content $f1 'one'; Set-Content $f2 'two'
 Need (Test-Path $exe) 'installed'; Need (Wait-For { Get-CimInstance Win32_Process | ? { $_.Name -eq 'IBRA FILES.exe' -and $_.CommandLine -match '--agent' } }) 'shortcut helper is running'
-Need (Get-AppxPackage IBRAPROGRAM.IbraFiles.Shell | ? Version -eq '1.0.1.0') 'installer registered the main menu button by itself'
+Need (Get-AppxPackage IBRAPROGRAM.IbraFiles.Shell | ? Version -eq '1.0.2.0') 'installer registered the main menu button by itself'
 if (-not (Get-Process explorer -EA 0)) { Start-Process explorer; Start-Sleep 8 }
 
 Clip @($f1, $f2) $false
@@ -38,6 +38,21 @@ Set-Content "$d3\صورة.jpg" 'old'; Clip @($f2) $false; Start-Sleep 3; Start-P
 function Btn($n) { $c = New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::Button); foreach ($w in $A::RootElement.FindAll('Children', $all)) { if ($w.Current.Name -match 'IBRA FILES') { foreach ($b in $w.FindAll('Descendants', $c)) { $t = @($b.FindAll('Descendants', $all) | % { $_.Current.Name }) + $b.Current.Name; if ($t -contains $n) { return $b } } } } }
 $I = [Windows.Automation.InvokePattern]::Pattern; Need (Wait-For { $script:b = Btn 'تسمية'; $script:b }) 'conflict window'; Shot 'conflict'; $b.GetCurrentPattern($I).Invoke(); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('sunset'); Start-Sleep 1; Shot 'rename'; [Windows.Forms.SendKeys]::SendWait('{ENTER}')
 Need (Wait-For { Test-Path "$d3\sunset.jpg" }) 'renamed copy saved'; Need ((Get-Content "$d3\صورة.jpg") -eq 'old') 'existing file untouched'
+
+# حذف الملفات المستعصية من الكلك اليمين
+function Item-Menu($name) { # كلك يمين على ملف أو فولدر بالاسم
+  $c = New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem); $it = @($script:win.FindAll('Descendants', $c) | ? { $_.Current.Name -like "$name*" })[0]; if (-not $it) { Shot 'no-item'; throw "FAIL item $name not found" }
+  $r = $it.Current.BoundingRectangle; $x = [int]($r.X + 30); $y = [int]($r.Y + $r.Height / 2); [M]::Click($x, $y, $false); Start-Sleep -Milliseconds 500; [M]::Click($x, $y, $true); Start-Sleep 4 }
+$d4 = New-Item -ItemType Directory "$W\للحذف"; $gone = "$d4\ملف عنيد.txt"; Set-Content $gone 'x'; Set-ItemProperty $gone -Name IsReadOnly -Value $true; $sub = New-Item -ItemType Directory "$d4\فولدر عنيد"; Set-Content "$sub\a.txt" 'a'; Set-ItemProperty "$sub\a.txt" -Name IsReadOnly -Value $true
+Open-Dir $d4; Item-Menu 'ملف عنيد'; $m = Menu; Shot 'delete-menu'; Need ($m -contains 'حذف الملف بواسطة IBRA FILES') 'delete button on a file in the main menu'
+($items | ? { $_.Current.Name -eq 'حذف الملف بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+Need (Wait-For { $script:b = Btn 'حذف نهائي'; $script:b }) 'delete asks first'; Shot 'delete-confirm'; Need (Test-Path $gone) 'nothing deleted before the yes'; $b.GetCurrentPattern($I).Invoke()
+Need (Wait-For { -not (Test-Path $gone) }) 'read-only file deleted from the menu'; Start-Sleep 3
+Open-Dir $d4; Item-Menu 'فولدر عنيد'; $m = Menu; Need ($m -contains 'حذف الفولدر بواسطة IBRA FILES') 'delete button on a folder'
+($items | ? { $_.Current.Name -eq 'حذف الفولدر بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+Need (Wait-For { $script:b = Btn 'حذف نهائي'; $script:b }) 'folder delete asks first'; $b.GetCurrentPattern($I).Invoke(); Need (Wait-For { -not (Test-Path $sub) }) 'folder deleted from the menu'
+# إلغاء: ما ينحذف شي
+$keep = "$d4\يبقى.txt"; Set-Content $keep 'k'; Start-Sleep 3; Start-Process $exe "--delete `"$keep`""; Need (Wait-For { $script:b = Btn 'إلغاء'; $script:b }) 'confirm window by command'; $b.GetCurrentPattern($I).Invoke(); Start-Sleep 2; Need (Test-Path $keep) 'cancel keeps the file'
 
 # نافذة البرنامج تفتح
 $p = Start-Process $exe -PassThru; Start-Sleep 9; Shot 'app'; Need (-not $p.HasExited) 'the app window opens'; $p.CloseMainWindow() | Out-Null

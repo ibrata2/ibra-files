@@ -36,7 +36,7 @@ namespace IbraFiles
         UIElement Home()
         {
             var hero = U.Card(U.Cols(22, U.Logo(124), null, U.V(6, U.Tx(T.S("h1"), 25, null, true), U.Tx(T.S("h2"), 14.5, U.Mut)), 1), 20); Func<string, string, string, UIElement> step = (ic, a, b) => U.Card(U.V(6, new Border { Child = U.Ic(ic, 28), HorizontalAlignment = HorizontalAlignment.Left }, U.Tx(T.S(a), 15, null, true), U.Tx(T.S(b), 13, U.Mut)), 15);
-            var steps = U.Cols(12, step(U.I_COPY, "s1", "s1b"), 1, step(U.I_FOLDER, "s2", "s2b"), 1, step(U.I_PASTE, "s3", "s3b"), 1); foreach (FrameworkElement f in steps.Children) f.VerticalAlignment = VerticalAlignment.Stretch; _store = new Border(); Store(); return U.V(14, hero, Status(), steps, _store);
+            var steps = U.Cols(12, step(U.I_COPY, "s1", "s1b"), 1, step(U.I_FOLDER, "s2", "s2b"), 1, step(U.I_PASTE, "s3", "s3b"), 1); foreach (FrameworkElement f in steps.Children) f.VerticalAlignment = VerticalAlignment.Stretch; var del = U.Card(U.Cols(14, U.Ic(U.I_TRASH, 28), null, U.V(2, U.Tx(T.S("hDel"), 15, null, true), U.Tx(T.S("hDelB"), 13, U.Mut)), 1), 15); _store = new Border(); Store(); return U.V(14, hero, Status(), steps, del, _store);
         }
         UIElement Status()
         {
