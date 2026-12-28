@@ -11,4 +11,8 @@ cmd /c "$tmp\b.cmd"; if ($LASTEXITCODE) { throw "cl failed" }
 $mk = Get-ChildItem "$pf\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
 'AppxManifest.xml', 'logo.png', 'logo44.png' | ForEach-Object { Copy-Item "$src\$_" "$tmp\pkg" }
 & $mk.FullName pack /o /nv /d "$tmp\pkg" /p "$Out\IbraFilesShell.msix"; if ($LASTEXITCODE) { throw "makeappx failed" }
-Get-ChildItem $Out
+# زر الحذف: حزمة ثانية بفولدر جنبه (حتى ما يجمعه الويندوز ويا زر اللصق بقائمة فرعية)
+$Del = Join-Path (Split-Path $Out) ((Split-Path $Out -Leaf) + "d"); New-Item -ItemType Directory -Force $Del | Out-Null; New-Item -ItemType Directory -Force "$tmp\pkg2" | Out-Null
+Copy-Item "$Out\IbraFilesShell.dll", "$Out\IbraFilesShellHost.exe" $Del; Copy-Item "$src\DeleteManifest.xml" "$tmp\pkg2\AppxManifest.xml"; 'logo.png', 'logo44.png' | ForEach-Object { Copy-Item "$src\$_" "$tmp\pkg2" }
+& $mk.FullName pack /o /nv /d "$tmp\pkg2" /p "$Del\IbraFilesDelete.msix"; if ($LASTEXITCODE) { throw "makeappx failed (delete)" }
+Get-ChildItem $Out, $Del

@@ -16,7 +16,7 @@ Add-Type 'using System;using System.Runtime.InteropServices;public static class 
 $W = Join-Path $env:TEMP 'ibf-e'; Remove-Item $W -Recurse -Force -EA 0; $src = New-Item -ItemType Directory "$W\المصدر"; $d1 = New-Item -ItemType Directory "$W\وجهة 1"; $d2 = New-Item -ItemType Directory "$W\وجهة 2"; $d3 = New-Item -ItemType Directory "$W\وجهة 3"
 $f1 = "$src\تقرير.txt"; $f2 = "$src\صورة.jpg"; Set-Content $f1 'one'; Set-Content $f2 'two'
 Need (Test-Path $exe) 'installed'; Need (Wait-For { Get-CimInstance Win32_Process | ? { $_.Name -eq 'IBRA FILES.exe' -and $_.CommandLine -match '--agent' } }) 'shortcut helper is running'
-Need (Get-AppxPackage IBRAPROGRAM.IbraFiles.Shell | ? Version -eq '1.0.2.0') 'installer registered the main menu button by itself'
+Need (Get-AppxPackage IBRAPROGRAM.IbraFiles.Shell | ? Version -eq '1.0.2.0') 'installer registered the main menu button by itself'; Need (Get-AppxPackage IBRAPROGRAM.IbraFiles.Delete) 'installer registered the delete button too'
 if (-not (Get-Process explorer -EA 0)) { Start-Process explorer; Start-Sleep 8 }
 
 Clip @($f1, $f2) $false
@@ -48,7 +48,7 @@ Open-Dir $d4; Item-Menu 'ملف عنيد'; $m = Menu; Shot 'delete-menu'; Need (
 ($items | ? { $_.Current.Name -eq 'حذف الملف بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 Need (Wait-For { $script:b = Btn 'حذف نهائي'; $script:b }) 'delete asks first'; Shot 'delete-confirm'; Need (Test-Path $gone) 'nothing deleted before the yes'; $b.GetCurrentPattern($I).Invoke()
 Need (Wait-For { -not (Test-Path $gone) }) 'read-only file deleted from the menu'; Start-Sleep 3
-Open-Dir $d4; Item-Menu 'فولدر عنيد'; $m = Menu; Need ($m -contains 'حذف الفولدر بواسطة IBRA FILES') 'delete button on a folder'
+Open-Dir $d4; Item-Menu 'فولدر عنيد'; $m = Menu; Need ($m -contains 'حذف الفولدر بواسطة IBRA FILES') 'delete button on a folder'; Need ($m -contains 'لصق داخل هذا الفولدر') 'paste into folder stays in the main menu'
 ($items | ? { $_.Current.Name -eq 'حذف الفولدر بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 Need (Wait-For { $script:b = Btn 'حذف نهائي'; $script:b }) 'folder delete asks first'; $b.GetCurrentPattern($I).Invoke(); Need (Wait-For { -not (Test-Path $sub) }) 'folder deleted from the menu'
 # إلغاء: ما ينحذف شي

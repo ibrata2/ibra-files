@@ -10,9 +10,8 @@
     <Extensions>
       <desktop4:Extension Category="windows.fileExplorerContextMenus"><desktop4:FileExplorerContextMenus>
         <desktop5:ItemType Type="Directory\Background"><desktop5:Verb Id="IbraFilesHere" Clsid="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b901"/></desktop5:ItemType>
-        <desktop5:ItemType Type="Directory"><desktop5:Verb Id="IbraFilesInto" Clsid="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b902"/><desktop5:Verb Id="IbraFilesDelete" Clsid="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b903"/></desktop5:ItemType>
-        <desktop5:ItemType Type="*"><desktop5:Verb Id="IbraFilesDelete" Clsid="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b903"/></desktop5:ItemType>
+        <desktop5:ItemType Type="Directory"><desktop5:Verb Id="IbraFilesInto" Clsid="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b902"/></desktop5:ItemType>
       </desktop4:FileExplorerContextMenus></desktop4:Extension>
-      <com:Extension Category="windows.comServer"><com:ComServer><com:SurrogateServer DisplayName="IBRA FILES"><com:Class Id="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b901" Path="IbraFilesShell.dll" ThreadingModel="STA"/><com:Class Id="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b902" Path="IbraFilesShell.dll" ThreadingModel="STA"/><com:Class Id="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b903" Path="IbraFilesShell.dll" ThreadingModel="STA"/></com:SurrogateServer></com:ComServer></com:Extension>
+      <com:Extension Category="windows.comServer"><com:ComServer><com:SurrogateServer DisplayName="IBRA FILES"><com:Class Id="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b901" Path="IbraFilesShell.dll" ThreadingModel="STA"/><com:Class Id="3f0c6a1e-8b57-4d1f-9e26-5a7c41d0b902" Path="IbraFilesShell.dll" ThreadingModel="STA"/></com:SurrogateServer></com:ComServer></com:Extension>
     </Extensions></Application></Applications>
 </Package>

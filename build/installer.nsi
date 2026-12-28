@@ -101,11 +101,13 @@ FunctionEnd
 Section "Install"
   !insertmacro CloseApp
   SetOutPath "$INSTDIR"
-  File /r /x shell-3 "..\dist\app\*.*"
+  File /r /x shell-3 /x shell-3d "..\dist\app\*.*"
   ; إضافة القائمة ممكن يكون الويندوز مستخدمها، فإذا محجوزة تبقى نفسها
   SetOverwrite try
   SetOutPath "$INSTDIR\shell-3"
   File /nonfatal "..\dist\app\shell-3\*.*"
+  SetOutPath "$INSTDIR\shell-3d"
+  File /nonfatal "..\dist\app\shell-3d\*.*"
   SetOverwrite on
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall IBRA FILES.exe"
