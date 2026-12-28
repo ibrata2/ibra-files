@@ -48,7 +48,7 @@ Open-Dir $d4; Item-Menu 'ملف عنيد'; $m = Menu; Shot 'delete-menu'; Need (
 ($items | ? { $_.Current.Name -eq 'حذف الملف بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 Need (Wait-For { $script:b = Btn 'حذف نهائي'; $script:b }) 'delete asks first'; Shot 'delete-confirm'; Need (Test-Path $gone) 'nothing deleted before the yes'; $b.GetCurrentPattern($I).Invoke()
 Need (Wait-For { -not (Test-Path $gone) }) 'read-only file deleted from the menu'; Start-Sleep 3
-Open-Dir $d4; Item-Menu 'فولدر عنيد'; $m = Menu; Need ($m -contains 'حذف الفولدر بواسطة IBRA FILES') 'delete button on a folder'; Need ($m -contains 'لصق داخل هذا الفولدر') 'paste into folder stays in the main menu'
+Open-Dir $d4; Item-Menu 'فولدر عنيد'; $m = Menu; Shot 'folder-menu'; if ($m -contains 'IBRA FILES') { Write-Host 'NOTE grouped, opening the submenu'; $g = ($items | ? { $_.Current.Name -eq 'IBRA FILES' })[0]; try { $g.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() } catch { $g.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }; Start-Sleep 2; $m = Menu; Shot 'folder-submenu' }; Need ($m -contains 'حذف الفولدر بواسطة IBRA FILES') 'delete button on a folder'; Need ($m -contains 'لصق داخل هذا الفولدر') 'paste into folder stays in the main menu'
 ($items | ? { $_.Current.Name -eq 'حذف الفولدر بواسطة IBRA FILES' })[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 Need (Wait-For { $script:b = Btn 'حذف نهائي'; $script:b }) 'folder delete asks first'; $b.GetCurrentPattern($I).Invoke(); Need (Wait-For { -not (Test-Path $sub) }) 'folder deleted from the menu'
 # إلغاء: ما ينحذف شي
